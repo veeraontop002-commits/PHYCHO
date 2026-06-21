@@ -71,7 +71,7 @@ tokens.forEach((token, index) => {
         } catch (err) {
           console.error(`[Bot ${botNum}] JOIN ERROR:`, err.message);
         }
-      }, index * 2000);
+      }, index * 300);
     }
 
     if (message.content === '!stall' || message.content === '!ctxsp') {
@@ -79,24 +79,26 @@ tokens.forEach((token, index) => {
 
       const audioPath = path.join(__dirname, 'mega_loud.mp3');
       if (fs.existsSync(audioPath)) {
+        // No delays - play immediately for zero lag
+        const resource = createAudioResource(audioPath, {
+          inlineVolume: true,
+          inputType: StreamType.Arbitrary
+        });
+
+        if (resource.volume) {
+          resource.volume.setVolume(10.0); // 10x digital multiplier (FASTER/LOUDER)
+        }
+
+        if (player) {
+          try {
+            player.stop();
+          } catch (e) {}
+        }
         
-        setTimeout(() => {
-          // PURE EARRAPE: No FFmpeg limiting, just raw extreme volume
-          // Playing the pre-boosted file directly matches the Single-Bot power
-          const resource = createAudioResource(audioPath, {
-            inlineVolume: true,
-            inputType: StreamType.Arbitrary
-          });
-
-          if (resource.volume) {
-            resource.volume.setVolume(10.0); // 10x digital multiplier (FASTER/LOUDER)
-          }
-
-          player = createAudioPlayer();
-          player.play(resource);
-          connection.subscribe(player);
-          console.log(`[Bot ${botNum}] PURE EARRAPE PLAYING 🔊🌋☢️`);
-        }, index * 100);
+        player = createAudioPlayer();
+        player.play(resource);
+        connection.subscribe(player);
+        console.log(`[Bot ${botNum}] PURE EARRAPE PLAYING 🔊🌋☢️`);
       }
     }
 
@@ -105,22 +107,26 @@ tokens.forEach((token, index) => {
 
       const audioPath = path.join(__dirname, 'mega_loud.mp3');
       if (fs.existsSync(audioPath)) {
+        // No delays - play immediately for zero lag
+        const resource = createAudioResource(audioPath, {
+          inlineVolume: true,
+          inputType: StreamType.Arbitrary
+        });
+
+        if (resource.volume) {
+          resource.volume.setVolume(10.0);
+        }
+
+        if (player) {
+          try {
+            player.stop();
+          } catch (e) {}
+        }
         
-        setTimeout(() => {
-          const resource = createAudioResource(audioPath, {
-            inlineVolume: true,
-            inputType: StreamType.Arbitrary
-          });
-
-          if (resource.volume) {
-            resource.volume.setVolume(10.0);
-          }
-
-          player = createAudioPlayer();
-          player.play(resource);
-          connection.subscribe(player);
-          console.log(`[Bot ${botNum}] SPAM MODE ACTIVE 🔊🔊🔊`);
-        }, index * 50);
+        player = createAudioPlayer();
+        player.play(resource);
+        connection.subscribe(player);
+        console.log(`[Bot ${botNum}] SPAM MODE ACTIVE 🔊🔊🔊`);
       }
     }
 
@@ -144,6 +150,7 @@ tokens.forEach((token, index) => {
         try {
           player.stop();
         } catch (e) {}
+        player = null; // Reset player so it can be reused
       }
       console.log(`[Bot ${botNum}] STOPPED ⏹️`);
     }
@@ -185,7 +192,7 @@ tokens.forEach((token, index) => {
         } catch (err) {
           console.error(`[Bot ${botNum}] JOIN ERROR:`, err.message);
         }
-      }, index * 2000);
+      }, index * 300);
     }
   });
 
