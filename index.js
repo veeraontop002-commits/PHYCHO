@@ -162,5 +162,8 @@ tokens.forEach((token, index) => {
     }
   });
 
-  client.login(token).catch(err => console.error(`[Bot ${botNum}] LOGIN FAILED`));
+  // Stagger bot logins to prevent Discord rate limiting (3 second delay between each)
+  setTimeout(() => {
+    client.login(token).catch(err => console.error(`[Bot ${botNum}] LOGIN FAILED:`, err.message));
+  }, index * 3000);
 });
