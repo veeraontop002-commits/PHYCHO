@@ -1,0 +1,166 @@
+require('dotenv').config();
+const { Client, GatewayIntentBits } = require('discord.js');
+const { 
+  joinVoiceChannel, 
+  createAudioPlayer, 
+  createAudioResource, 
+  AudioPlayerStatus,
+  VoiceConnectionStatus,
+  StreamType
+} = require('@discordjs/voice');
+
+const path = require('path');
+const http = require('http');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const ffmpegPath = require('ffmpeg-static');
+
+require('opusscript');
+require('libsodium-wrappers');
+
+// Health check
+const PORT = process.env.PORT || 8080;
+http.createServer((req, res) => {
+  res.writeHead(200);
+  res.end('10 Bots - Nuclear Stacked');
+}).listen(PORT);
+
+const tokens = [
+  process.env.TOKEN1, process.env.TOKEN2, process.env.TOKEN3, process.env.TOKEN4, process.env.TOKEN5,
+  process.env.TOKEN6, process.env.TOKEN7, process.env.TOKEN8, process.env.TOKEN9, process.env.TOKEN10
+].filter(t => t);
+
+console.log(`Starting ${tokens.length} bots in NUCLEAR STACKED mode...`);
+
+tokens.forEach((token, index) => {
+  const botNum = index + 1;
+  const client = new Client({
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.MessageContent,
+      GatewayIntentBits.GuildVoiceStates
+    ]
+  });
+
+  let connection;
+  let player;
+
+  client.on('ready', () => {
+    console.log(`[Bot ${botNum}] ONLINE ✅`);
+  });
+
+  client.on('messageCreate', async message => {
+    if (message.author.bot) return;
+
+    if (message.content === '!joinall') {
+      const vc = message.member.voice.channel;
+      if (!vc) return;
+      
+      setTimeout(async () => {
+        try {
+          if (connection) connection.destroy();
+          connection = joinVoiceChannel({
+            channelId: vc.id,
+            guildId: message.guild.id,
+            adapterCreator: client.guilds.cache.get(message.guild.id).voiceAdapterCreator, // <--- INDEPENDENT PIPELINE FOR EACH BOT
+            selfDeaf: true,
+            group: client.user.id
+          });
+          console.log(`[Bot ${botNum}] JOINED ✅`);
+        } catch (err) {
+          console.error(`[Bot ${botNum}] JOIN ERROR:`, err.message);
+        }
+      }, index * 2000);
+    }
+
+    if (message.content === '!stall' || message.content === '!ctxsp') {
+      if (!connection) return;
+
+      const audioPath = path.join(__dirname, 'mega_loud.mp3');
+      if (fs.existsSync(audioPath)) {
+        
+        setTimeout(() => {
+          // PURE EARRAPE: No FFmpeg limiting, just raw extreme volume
+          // Playing the pre-boosted file directly matches the Single-Bot power
+          const resource = createAudioResource(audioPath, {
+            inlineVolume: true,
+            inputType: StreamType.Arbitrary
+          });
+
+          if (resource.volume) {
+            resource.volume.setVolume(10.0); // 10x digital multiplier (FASTER/LOUDER)
+          }
+
+          player = createAudioPlayer();
+          player.play(resource);
+          connection.subscribe(player);
+          console.log(`[Bot ${botNum}] PURE EARRAPE PLAYING 🔊🌋☢️`);
+        }, index * 100);
+      }
+    }
+
+    if (message.content === '!spall') {
+      if (!connection) return;
+
+      const audioPath = path.join(__dirname, 'mega_loud.mp3');
+      if (fs.existsSync(audioPath)) {
+        
+        setTimeout(() => {
+          const resource = createAudioResource(audioPath, {
+            inlineVolume: true,
+            inputType: StreamType.Arbitrary
+          });
+
+          if (resource.volume) {
+            resource.volume.setVolume(10.0);
+          }
+
+          player = createAudioPlayer();
+          player.play(resource);
+          connection.subscribe(player);
+          console.log(`[Bot ${botNum}] SPAM MODE ACTIVE 🔊🔊🔊`);
+        }, index * 50);
+      }
+    }
+
+    if (message.content === '!dsall') { 
+      if (player) player.stop(); 
+      if (connection) connection.destroy();
+      console.log(`[Bot ${botNum}] DESTROYED ✅`);
+    }
+
+    if (message.content === '!stopall' || message.content === '!ctxst') { 
+      if (player) player.stop();
+      console.log(`[Bot ${botNum}] STOPPED ⏹️`);
+    }
+
+    if (message.content === '!leaveall' || message.content === '!ctxlv') { 
+      if (connection) connection.destroy();
+      console.log(`[Bot ${botNum}] LEFT ✅`);
+    }
+
+    if (message.content === '!joinall' || message.content === '!ctxjo') {
+      const vc = message.member.voice.channel;
+      if (!vc) return;
+      
+      setTimeout(async () => {
+        try {
+          if (connection) connection.destroy();
+          connection = joinVoiceChannel({
+            channelId: vc.id,
+            guildId: message.guild.id,
+            adapterCreator: client.guilds.cache.get(message.guild.id).voiceAdapterCreator,
+            selfDeaf: true,
+            group: client.user.id
+          });
+          console.log(`[Bot ${botNum}] JOINED ✅`);
+        } catch (err) {
+          console.error(`[Bot ${botNum}] JOIN ERROR:`, err.message);
+        }
+      }, index * 2000);
+    }
+  });
+
+  client.login(token).catch(err => console.error(`[Bot ${botNum}] LOGIN FAILED`));
+});
