@@ -125,18 +125,36 @@ tokens.forEach((token, index) => {
     }
 
     if (message.content === '!dsall') { 
-      if (player) player.stop(); 
-      if (connection) connection.destroy();
+      if (player) {
+        try {
+          player.stop();
+        } catch (e) {}
+      }
+      if (connection) {
+        try {
+          connection.destroy();
+        } catch (e) {}
+        connection = null;
+      }
       console.log(`[Bot ${botNum}] DESTROYED ✅`);
     }
 
     if (message.content === '!stopall' || message.content === '!ctxst') { 
-      if (player) player.stop();
+      if (player) {
+        try {
+          player.stop();
+        } catch (e) {}
+      }
       console.log(`[Bot ${botNum}] STOPPED ⏹️`);
     }
 
     if (message.content === '!leaveall' || message.content === '!ctxlv') { 
-      if (connection) connection.destroy();
+      if (connection) {
+        try {
+          connection.destroy();
+        } catch (e) {}
+        connection = null;
+      }
       console.log(`[Bot ${botNum}] LEFT ✅`);
     }
 
@@ -146,7 +164,16 @@ tokens.forEach((token, index) => {
       
       setTimeout(async () => {
         try {
-          if (connection) connection.destroy();
+          // Safely destroy previous connection if it exists
+          if (connection) {
+            try {
+              connection.destroy();
+            } catch (e) {
+              // Connection already destroyed, continue
+            }
+            connection = null;
+          }
+          
           connection = joinVoiceChannel({
             channelId: vc.id,
             guildId: message.guild.id,
