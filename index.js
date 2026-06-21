@@ -53,80 +53,35 @@ tokens.forEach((token, index) => {
   client.on('messageCreate', async message => {
     if (message.author.bot) return;
 
-    if (message.content === '!joinall') {
-      const vc = message.member.voice.channel;
-      if (!vc) return;
-      
-      setTimeout(async () => {
-        try {
-          if (connection) connection.destroy();
-          connection = joinVoiceChannel({
-            channelId: vc.id,
-            guildId: message.guild.id,
-            adapterCreator: client.guilds.cache.get(message.guild.id).voiceAdapterCreator, // <--- INDEPENDENT PIPELINE FOR EACH BOT
-            selfDeaf: true,
-            group: client.user.id
+    if (message.content === '!stall' || message.content === '!spall' || message.content === '!ctxsp') {
+      if (!connection) return;
+
+      const audioPath = path.join(__dirname, 'mega_loud.mp3');
+      if (fs.existsSync(audioPath)) {
+        // Stop and completely clear old player
+        if (player) {
+          try {
+            player.stop();
+            player = null;
+          } catch (e) {}
+        }
+        
+        // Small delay to ensure old player is cleared
+        setImmediate(() => {
+          const resource = createAudioResource(audioPath, {
+            inlineVolume: true,
+            inputType: StreamType.Arbitrary
           });
-          console.log(`[Bot ${botNum}] JOINED ✅`);
-        } catch (err) {
-          console.error(`[Bot ${botNum}] JOIN ERROR:`, err.message);
-        }
-      }, index * 300);
-    }
 
-    if (message.content === '!stall' || message.content === '!ctxsp') {
-      if (!connection) return;
-
-      const audioPath = path.join(__dirname, 'mega_loud.mp3');
-      if (fs.existsSync(audioPath)) {
-        // No delays - play immediately for zero lag
-        const resource = createAudioResource(audioPath, {
-          inlineVolume: true,
-          inputType: StreamType.Arbitrary
+          if (resource.volume) {
+            resource.volume.setVolume(10.0);
+          }
+          
+          player = createAudioPlayer();
+          player.play(resource);
+          connection.subscribe(player);
+          console.log(`[Bot ${botNum}] PLAYING 🔊🌋☢️`);
         });
-
-        if (resource.volume) {
-          resource.volume.setVolume(10.0); // 10x digital multiplier (FASTER/LOUDER)
-        }
-
-        if (player) {
-          try {
-            player.stop();
-          } catch (e) {}
-        }
-        
-        player = createAudioPlayer();
-        player.play(resource);
-        connection.subscribe(player);
-        console.log(`[Bot ${botNum}] PURE EARRAPE PLAYING 🔊🌋☢️`);
-      }
-    }
-
-    if (message.content === '!spall') {
-      if (!connection) return;
-
-      const audioPath = path.join(__dirname, 'mega_loud.mp3');
-      if (fs.existsSync(audioPath)) {
-        // No delays - play immediately for zero lag
-        const resource = createAudioResource(audioPath, {
-          inlineVolume: true,
-          inputType: StreamType.Arbitrary
-        });
-
-        if (resource.volume) {
-          resource.volume.setVolume(10.0);
-        }
-
-        if (player) {
-          try {
-            player.stop();
-          } catch (e) {}
-        }
-        
-        player = createAudioPlayer();
-        player.play(resource);
-        connection.subscribe(player);
-        console.log(`[Bot ${botNum}] SPAM MODE ACTIVE 🔊🔊🔊`);
       }
     }
 
@@ -135,6 +90,7 @@ tokens.forEach((token, index) => {
         try {
           player.stop();
         } catch (e) {}
+        player = null;
       }
       if (connection) {
         try {
